@@ -61,6 +61,17 @@ export function SettingsDialog({ open, initialTab = 'paper', config, onClose, on
     }));
   }
 
+  function updateFeedPriority(sectionId, feedId, priority) {
+    setDraft((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) =>
+        s.id === sectionId
+          ? { ...s, feeds: s.feeds.map((f) => (f.id === feedId ? { ...f, priority } : f)) }
+          : s,
+      ),
+    }));
+  }
+
   function deleteFeed(sectionId, feedId) {
     setDraft((prev) => ({
       ...prev,
@@ -399,14 +410,26 @@ export function SettingsDialog({ open, initialTab = 'paper', config, onClose, on
                               <div className="paper-muted truncate text-[11px]">{feed.url}</div>
                             </div>
                           </label>
-                          <button
-                            type="button"
-                            onClick={() => deleteFeed(section.id, feed.id)}
-                            aria-label={`Remove ${feed.name}`}
-                            className="p-1 paper-muted hover:text-red-600 cursor-pointer shrink-0"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <select
+                              aria-label={`Priority for ${feed.name}`}
+                              value={feed.priority || 'normal'}
+                              onChange={(e) => updateFeedPriority(section.id, feed.id, e.target.value)}
+                              className="px-2 py-1 text-[11px] rounded border paper-border paper-subtle cursor-pointer"
+                            >
+                              <option value="high">High</option>
+                              <option value="normal">Normal</option>
+                              <option value="low">Low</option>
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() => deleteFeed(section.id, feed.id)}
+                              aria-label={`Remove ${feed.name}`}
+                              className="p-1 paper-muted hover:text-red-600 cursor-pointer shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>

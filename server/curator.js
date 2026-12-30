@@ -138,6 +138,7 @@ async function fetchFeedItems(feed) {
         rawContent: String(rawContent).slice(0, 12_000),
         imageUrl: extractImageFromItem(item),
         readingMinutes: Math.max(2, stats.minutes),
+        priority: feed.priority || 'normal',
         subscriberOnly: Boolean(feed.subscriberOnly || isSubscriberUrl(url)),
         subscriberLabel: feed.subscriberOnly || isSubscriberUrl(url) ? 'The Athletic' : null,
       };
@@ -166,6 +167,7 @@ async function runGeminiEditor(sectionCandidates, config) {
       id: c.id,
       title: c.title,
       source: c.source,
+      priority: c.priority || 'normal',
       publishedAt: c.publishedAt,
       snippet: c.snippet.slice(0, 320),
     })),
@@ -232,7 +234,9 @@ async function runGeminiEditor(sectionCandidates, config) {
     config.mutedKeywords
       ? `Strictly exclude stories centered on these muted topics: ${config.mutedKeywords}`
       : '',
-    'Select the most interesting, diverse, non-duplicate stories for each section up to each section’s maxStories count.',
+    'Curate purely by editorial quality, relevance, and outlet priority — do NOT artificially round-robin across outlets.',
+    'Strongly favor candidates marked priority: "high" (such as The Athletic for Sports and flagship Canadian/World papers), pulling in normal/low-priority outlets only when they add a standout breaking story or unique angle.',
+    'Select the best non-duplicate stories for each section up to each section’s maxStories count.',
     config.interests
       ? `Reader personal interests to prioritize when relevant: ${config.interests}`
       : 'Balance Canadian & international news with thoughtful books, sports, tech, and science coverage.',
@@ -326,11 +330,13 @@ export async function generateDailyEdition(config, onProgress = () => {}) {
 
       const ageHours = Math.max(0, (now - item.publishedMs) / 3_600_000);
       const recencyScore = Math.max(0, 72 - ageHours);
-      const interestBoost = interestKeywords.reduce((acc, kw) => (haystack.includes(kw) ? acc + 28 : acc), 0);
+      const priorityBoost =
+        item.priority === 'high' ? 55 : item.priority === 'low' ? -24 : 0;
+      const interestBoost = interestKeywords.reduce((acc, kw) => (haystack.includes(kw) ? acc + 22 : acc), 0);
       const likedTopicBoost = likedTopics.reduce((acc, kw) => (haystack.includes(kw) ? acc + 18 : acc), 0);
       const dislikedTopicPenalty = dislikedTopics.reduce((acc, kw) => (haystack.includes(kw) ? acc - 26 : acc), 0);
-      const sourceBoost = (likedSources.has(item.source) ? 16 : 0) - (dislikedSources.has(item.source) ? 20 : 0);
-      const subscriberBoost = item.subscriberOnly ? 12 : 0;
+      const sourceBoost = (likedSources.has(item.source) ? 18 : 0) - (dislikedSources.has(item.source) ? 22 : 0);
+      const subscriberBoost = item.subscriberOnly ? 18 : 0;
       const contentBoost = Math.min(12, Math.floor(item.snippet.length / 60));
 
       deduped.push({
@@ -339,6 +345,7 @@ export async function generateDailyEdition(config, onProgress = () => {}) {
         sectionName: section.name,
         score:
           recencyScore +
+          priorityBoost +
           interestBoost +
           likedTopicBoost +
           dislikedTopicPenalty +
@@ -348,36 +355,17 @@ export async function generateDailyEdition(config, onProgress = () => {}) {
       });
     }
 
-    // Round-robin by source (highest-scored first) so every section mixes multiple outlets
-    // (e.g. The Athletic + Blue Jays + Maple Leafs + NHL/MLB instead of one blog dominating)
+    // Pure weighted curation: rank strictly by editorial priority, recency, and personal taste (no forced round-robin)
     deduped.sort((a, b) => b.score - a.score);
-    const bySource = new Map();
-    for (const item of deduped) {
-      if (!bySource.has(item.source)) bySource.set(item.source, []);
-      bySource.get(item.source).push(item);
-    }
-    const balanced = [];
     const targetPoolSize = Math.max(12, config.maxStoriesPerSection * 2);
-    let round = 0;
-    while (balanced.length < targetPoolSize) {
-      let addedInRound = false;
-      for (const items of bySource.values()) {
-        if (items[round]) {
-          balanced.push(items[round]);
-          addedInRound = true;
-          if (balanced.length >= targetPoolSize) break;
-        }
-      }
-      if (!addedInRound) break;
-      round++;
-    }
+    const curatedPool = deduped.slice(0, targetPoolSize);
 
     sectionCandidates.push({
       id: section.id,
       name: section.name,
       shortName: section.shortName || section.name,
       description: section.description || '',
-      candidates: balanced,
+      candidates: curatedPool,
     });
   }
 
