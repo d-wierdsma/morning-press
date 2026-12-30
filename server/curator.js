@@ -329,14 +329,15 @@ export async function generateDailyEdition(config, onProgress = () => {}) {
       globalSeenUrls.add(item.url);
 
       const ageHours = Math.max(0, (now - item.publishedMs) / 3_600_000);
-      const recencyScore = Math.max(0, 72 - ageHours);
+      const recencyScore = Math.max(0, 72 - ageHours * 0.45);
       const priorityBoost =
-        item.priority === 'high' ? 55 : item.priority === 'low' ? -24 : 0;
-      const interestBoost = interestKeywords.reduce((acc, kw) => (haystack.includes(kw) ? acc + 22 : acc), 0);
+        item.priority === 'high' ? 46 : item.priority === 'low' ? -30 : 6;
+      const rawInterestBoost = interestKeywords.reduce((acc, kw) => (haystack.includes(kw) ? acc + 28 : acc), 0);
+      const interestBoost = Math.min(56, rawInterestBoost);
       const likedTopicBoost = likedTopics.reduce((acc, kw) => (haystack.includes(kw) ? acc + 18 : acc), 0);
       const dislikedTopicPenalty = dislikedTopics.reduce((acc, kw) => (haystack.includes(kw) ? acc - 26 : acc), 0);
       const sourceBoost = (likedSources.has(item.source) ? 18 : 0) - (dislikedSources.has(item.source) ? 22 : 0);
-      const subscriberBoost = item.subscriberOnly ? 18 : 0;
+      const subscriberBoost = item.subscriberOnly ? 14 : 0;
       const contentBoost = Math.min(12, Math.floor(item.snippet.length / 60));
 
       deduped.push({

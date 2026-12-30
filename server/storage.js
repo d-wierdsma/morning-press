@@ -102,6 +102,21 @@ export async function saveConfig(nextConfig) {
   return merged;
 }
 
+export async function resetEditorialDefaults() {
+  const existing = await loadConfig();
+  const defaults = createDefaultConfig();
+  const merged = {
+    ...existing,
+    subtitle: defaults.subtitle,
+    interests: defaults.interests,
+    mutedKeywords: defaults.mutedKeywords,
+    toneNote: defaults.toneNote,
+    sections: defaults.sections,
+  };
+  await writeJson(CONFIG_PATH, merged);
+  return merged;
+}
+
 const STOP_WORDS = new Set([
   'about', 'after', 'again', 'against', 'could', 'first', 'found', 'great', 'heres',
   'might', 'never', 'other', 'over', 'really', 'should', 'since', 'still', 'story',

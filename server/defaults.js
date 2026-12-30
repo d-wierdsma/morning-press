@@ -67,10 +67,10 @@ export const DEFAULT_SECTIONS = [
     ],
   },
   {
-    id: 'sports',
-    name: 'Toronto Sports, NHL & MLB',
-    shortName: 'Sports',
-    description: 'Maple Leafs, Blue Jays, Raptors, NHL, and MLB — including The Athletic.',
+    id: 'leafs-toronto',
+    name: 'Leafs & Toronto Sports',
+    shortName: 'Leafs',
+    description: 'Toronto Maple Leafs and Toronto pro sports — heavily weighted to The Athletic.',
     enabled: true,
     feeds: [
       {
@@ -82,41 +82,18 @@ export const DEFAULT_SECTIONS = [
         priority: 'high',
       },
       {
-        id: 'athletic-nhl',
-        name: 'The Athletic — NHL',
-        url: 'https://www.nytimes.com/athletic/rss/nhl/',
-        enabled: true,
-        subscriberOnly: true,
-        priority: 'high',
-      },
-      {
-        id: 'athletic-mlb',
-        name: 'The Athletic — MLB',
-        url: 'https://www.nytimes.com/athletic/rss/mlb/',
-        enabled: true,
-        subscriberOnly: true,
-        priority: 'high',
-      },
-      {
-        id: 'mlb-trade-rumors',
-        name: 'MLB Trade Rumors',
-        url: 'https://www.mlbtraderumors.com/feed',
-        enabled: true,
-        priority: 'normal',
-      },
-      {
-        id: 'blue-jays-nation',
-        name: 'Blue Jays Nation',
-        url: 'https://bluejaysnation.com/feed',
-        enabled: true,
-        priority: 'low',
-      },
-      {
         id: 'leafs-nation',
         name: 'The Leafs Nation',
         url: 'https://theleafsnation.com/feed',
         enabled: true,
-        priority: 'low',
+        priority: 'normal',
+      },
+      {
+        id: 'maple-leafs-hotstove',
+        name: 'Maple Leafs Hotstove',
+        url: 'https://mapleleafshotstove.com/feed/',
+        enabled: true,
+        priority: 'normal',
       },
       {
         id: 'raptors-republic',
@@ -126,9 +103,55 @@ export const DEFAULT_SECTIONS = [
         priority: 'low',
       },
       {
-        id: 'daily-faceoff',
-        name: 'Daily Faceoff (NHL)',
-        url: 'https://www.dailyfaceoff.com/feed/',
+        id: 'athletic-nhl',
+        name: 'The Athletic — NHL',
+        url: 'https://www.nytimes.com/athletic/rss/nhl/',
+        enabled: true,
+        subscriberOnly: true,
+        priority: 'low',
+      },
+    ],
+  },
+  {
+    id: 'mlb-lockout',
+    name: 'MLB & Baseball Lockout',
+    shortName: 'MLB',
+    description: 'MLB lockout & CBA labor updates, Blue Jays news, and league reporting — led by The Athletic.',
+    enabled: true,
+    feeds: [
+      {
+        id: 'athletic-mlb',
+        name: 'The Athletic — MLB',
+        url: 'https://www.nytimes.com/athletic/rss/mlb/',
+        enabled: true,
+        subscriberOnly: true,
+        priority: 'high',
+      },
+      {
+        id: 'mlb-lockout-tracker',
+        name: 'MLB Lockout & CBA Tracker',
+        url: 'https://news.google.com/rss/search?q=MLB+lockout+OR+baseball+lockout+CBA&hl=en-CA&gl=CA&ceid=CA:en',
+        enabled: true,
+        priority: 'high',
+      },
+      {
+        id: 'blue-jays-nation',
+        name: 'Blue Jays Nation',
+        url: 'https://bluejaysnation.com/feed',
+        enabled: true,
+        priority: 'normal',
+      },
+      {
+        id: 'mlb-trade-rumors',
+        name: 'MLB Trade Rumors',
+        url: 'https://www.mlbtraderumors.com/feed',
+        enabled: true,
+        priority: 'normal',
+      },
+      {
+        id: 'espn-mlb',
+        name: 'ESPN MLB',
+        url: 'https://www.espn.com/espn/rss/mlb/news',
         enabled: true,
         priority: 'low',
       },
@@ -192,7 +215,7 @@ export const DEFAULT_MUTED_KEYWORDS =
   'trump, donald trump, maga, white house, mar-a-lago, truth social, gop primary, congressional gridlock';
 
 export const DEFAULT_INTERESTS =
-  'Canada, Toronto, Toronto Blue Jays, Toronto Maple Leafs, Toronto Raptors, MLB, NHL, books, science, technology';
+  'Canada, Toronto, Maple Leafs, Blue Jays, MLB lockout, lockout, CBA, MLBPA, Rob Manfred, salary cap, work stoppage, Raptors, books, science, technology';
 
 export function createDefaultConfig() {
   return {
@@ -201,7 +224,7 @@ export function createDefaultConfig() {
     interests: DEFAULT_INTERESTS,
     mutedKeywords: DEFAULT_MUTED_KEYWORDS,
     toneNote:
-      'Keep news calm, grounded, and constructive. Avoid depressing US Trump/partisan political drama and prioritize Canadian perspectives, Toronto sports (Blue Jays, Maple Leafs, Raptors), MLB/NHL, books, tech, and great longreads.',
+      'Keep news calm, grounded, and constructive. Avoid depressing US Trump/partisan political drama and prioritize Canadian perspectives. In Sports, heavily emphasize Toronto Maple Leafs news and MLB baseball lockout / CBA & Blue Jays coverage (especially from The Athletic), and skip generic league-wide NHL filler.',
     tasteProfile: {
       likedTopics: [],
       dislikedTopics: [],

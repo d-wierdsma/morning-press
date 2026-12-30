@@ -10,7 +10,7 @@ import {
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { toast } from '@ui-sdk/react/toast';
-import { Check, Loader2, Plus, Rss, Sparkles, Tablet, Trash2, X } from 'lucide-react';
+import { Check, Loader2, Plus, RotateCcw, Rss, Sparkles, Tablet, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 
 const GEMINI_MODELS = [
@@ -23,6 +23,7 @@ export function SettingsDialog({ open, initialTab = 'paper', config, onClose, on
   const [tab, setTab] = useState(initialTab);
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [testingSmtp, setTestingSmtp] = useState(false);
   const [newFeedBySection, setNewFeedBySection] = useState({});
 
@@ -121,6 +122,22 @@ export function SettingsDialog({ open, initialTab = 'paper', config, onClose, on
       toast.error('Could not save settings', { description: err.message });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleResetEditorial() {
+    setResetting(true);
+    try {
+      const res = await api.resetEditorialDefaults();
+      setDraft(structuredClone(res.config));
+      onSaved(res.config);
+      toast.success('Updated to latest default feeds & interests', {
+        description: 'Your Gemini API key and Kindle settings were preserved.',
+      });
+    } catch (err) {
+      toast.error('Could not reset defaults', { description: err.message });
+    } finally {
+      setResetting(false);
     }
   }
 
@@ -374,6 +391,21 @@ export function SettingsDialog({ open, initialTab = 'paper', config, onClose, on
 
             {/* FEEDS TAB */}
             <TabsPanel value="feeds" className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border paper-border paper-subtle text-xs">
+                <span className="paper-muted">
+                  Set each outlet’s priority (<strong>High</strong> leads the section).
+                </span>
+                <button
+                  type="button"
+                  disabled={resetting}
+                  onClick={handleResetEditorial}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border paper-border paper-surface font-medium hover:opacity-80 cursor-pointer disabled:opacity-60"
+                >
+                  {resetting ? <Loader2 className="w-3 h-3 animate-spin" /> : <RotateCcw className="w-3 h-3" />}
+                  Apply Latest Defaults
+                </button>
+              </div>
+
               {draft.sections.map((section) => {
                 const pending = newFeedBySection[section.id] || { name: '', url: '' };
                 return (

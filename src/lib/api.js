@@ -40,6 +40,7 @@ export const api = {
   sendFeedback: (payload) => request('/api/feedback', { method: 'POST', body: JSON.stringify(payload) }),
   getConfig: () => request('/api/config'),
   updateConfig: (config) => request('/api/config', { method: 'PUT', body: JSON.stringify(config) }),
+  resetEditorialDefaults: () => request('/api/config/reset-editorial', { method: 'POST' }),
 };
 
 export function formatPaperDate(dateStr) {

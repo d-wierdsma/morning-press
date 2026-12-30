@@ -18,6 +18,7 @@ import {
   loadSavedStories,
   recordStoryFeedback,
   removeStoryBookmark,
+  resetEditorialDefaults,
   sanitizeConfigForClient,
   saveConfig,
   saveEdition,
@@ -337,6 +338,15 @@ app.put('/api/config', async (req, res) => {
     res.json({ config: sanitizeConfigForClient(updated) });
   } catch (err) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/config/reset-editorial', async (_req, res) => {
+  try {
+    const updated = await resetEditorialDefaults();
+    res.json({ config: sanitizeConfigForClient(updated) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 });
 
