@@ -94,6 +94,13 @@ function isNearDuplicateTitle(a, b) {
   return overlap / Math.min(ta.size, tb.size) >= 0.72;
 }
 
+const CLICKBAIT_RE =
+  /\b(you won'?t believe|shocking|bizarre|here'?s why|what to know|what you need to know|reasons why|you could one day|mind-blowing|breaks the internet|goes viral|jaw-dropping|will blow your mind|everything we know|ranked from worst|best of 20\d\d|top \d+\s+(things|ways|reasons|tricks|hacks|secrets|stories|moments))\b/i;
+
+function getClickbaitPenalty(title = '') {
+  return CLICKBAIT_RE.test(title) ? -48 : 0;
+}
+
 function makeFallbackSummary(text, title) {
   const clean = stripHtml(text || '');
   if (!clean || clean.toLowerCase() === String(title || '').toLowerCase()) {
@@ -139,6 +146,7 @@ async function fetchFeedItems(feed) {
         imageUrl: extractImageFromItem(item),
         readingMinutes: Math.max(2, stats.minutes),
         priority: feed.priority || 'normal',
+        cadence: feed.cadence || 'daily',
         subscriberOnly: Boolean(feed.subscriberOnly || isSubscriberUrl(url)),
         subscriberLabel: feed.subscriberOnly || isSubscriberUrl(url) ? 'The Athletic' : null,
       };
@@ -234,8 +242,9 @@ async function runGeminiEditor(sectionCandidates, config) {
     config.mutedKeywords
       ? `Strictly exclude stories centered on these muted topics: ${config.mutedKeywords}`
       : '',
-    'Curate purely by editorial quality, relevance, and outlet priority — do NOT artificially round-robin across outlets.',
-    'Strongly favor candidates marked priority: "high" (such as The Athletic for Sports and flagship Canadian/World papers), pulling in normal/low-priority outlets only when they add a standout breaking story or unique angle.',
+    'Curate purely by editorial quality, depth of analysis, relevance, and outlet priority — do NOT artificially round-robin across outlets.',
+    'Reject clickbait headlines, listicles, "best of" roundups, and shallow viral blurbs in favor of substantive reporting and in-depth analysis.',
+    'Strongly favor candidates marked priority: "high" (such as The Athletic for Sports, NYT Magazine / The New Yorker / The Atlantic / Guardian Long Read for Features, and flagship Canadian/World papers), pulling in normal/low-priority outlets only when they add serious reporting or a unique angle.',
     'Select the best non-duplicate stories for each section up to each section’s maxStories count.',
     config.interests
       ? `Reader personal interests to prioritize when relevant: ${config.interests}`
@@ -329,7 +338,8 @@ export async function generateDailyEdition(config, onProgress = () => {}) {
       globalSeenUrls.add(item.url);
 
       const ageHours = Math.max(0, (now - item.publishedMs) / 3_600_000);
-      const recencyScore = Math.max(0, 72 - ageHours * 0.45);
+      const decayPerHour = item.cadence === 'weekly' ? 0.18 : 0.48;
+      const recencyScore = Math.max(0, 72 - ageHours * decayPerHour);
       const priorityBoost =
         item.priority === 'high' ? 46 : item.priority === 'low' ? -30 : 6;
       const rawInterestBoost = interestKeywords.reduce((acc, kw) => (haystack.includes(kw) ? acc + 28 : acc), 0);
@@ -338,7 +348,8 @@ export async function generateDailyEdition(config, onProgress = () => {}) {
       const dislikedTopicPenalty = dislikedTopics.reduce((acc, kw) => (haystack.includes(kw) ? acc - 26 : acc), 0);
       const sourceBoost = (likedSources.has(item.source) ? 18 : 0) - (dislikedSources.has(item.source) ? 22 : 0);
       const subscriberBoost = item.subscriberOnly ? 14 : 0;
-      const contentBoost = Math.min(12, Math.floor(item.snippet.length / 60));
+      const clickbaitPenalty = getClickbaitPenalty(item.title);
+      const contentBoost = Math.min(14, Math.floor(item.snippet.length / 50));
 
       deduped.push({
         ...item,
@@ -352,6 +363,7 @@ export async function generateDailyEdition(config, onProgress = () => {}) {
           dislikedTopicPenalty +
           sourceBoost +
           subscriberBoost +
+          clickbaitPenalty +
           contentBoost,
       });
     }

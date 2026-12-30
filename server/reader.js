@@ -100,6 +100,16 @@ function sanitizeArticleHtml(rawHtml, baseUrl) {
   };
 }
 
+export function getMeteredPublisherLabel(url = '') {
+  const u = String(url);
+  if (/(?:^|\.)theathletic\.com|nytimes\.com\/athletic/i.test(u)) return 'The Athletic';
+  if (/(?:^|\.)nytimes\.com/i.test(u)) return 'The New York Times';
+  if (/(?:^|\.)newyorker\.com/i.test(u)) return 'The New Yorker';
+  if (/(?:^|\.)theatlantic\.com/i.test(u)) return 'The Atlantic';
+  if (/(?:^|\.)economist\.com/i.test(u)) return 'The Economist';
+  return null;
+}
+
 export function isSubscriberUrl(url = '') {
   return /(?:^|\.)theathletic\.com|nytimes\.com\/athletic/i.test(String(url));
 }
@@ -190,6 +200,7 @@ export async function extractArticle(url, fallback = {}) {
 }
 
 function buildFallbackArticle(url, fallback, reason) {
+  const meteredLabel = getMeteredPublisherLabel(url);
   const snippetText = stripHtml(fallback.rawContent || fallback.snippet || fallback.summary || '');
   const stats = estimateReadingMinutes(snippetText);
   const paragraphs = snippetText
@@ -216,6 +227,8 @@ function buildFallbackArticle(url, fallback, reason) {
     wordCount: stats.wordCount,
     readingMinutes: stats.minutes,
     extracted: false,
+    subscriberOnly: Boolean(meteredLabel),
+    subscriberLabel: meteredLabel,
     fallbackReason: reason,
     fetchedAt: new Date().toISOString(),
   };
