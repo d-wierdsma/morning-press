@@ -1,0 +1,27 @@
+services:
+  morning-press:
+    build: .
+    container_name: morning-press
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DATA_DIR=/app/data
+      - EDITION_CRON=${EDITION_CRON:-30 6 * * *}
+      - EDITION_TIMEZONE=${EDITION_TIMEZONE:-America/Toronto}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-helium}
+      - KINDLE_EMAIL=${KINDLE_EMAIL:-}
+      - KINDLE_AUTO_SEND=${KINDLE_AUTO_SEND:-false}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - SMTP_FROM=${SMTP_FROM:-}
+    volumes:
+      - morning_press_data:/app/data
+
+volumes:
+  morning_press_data:

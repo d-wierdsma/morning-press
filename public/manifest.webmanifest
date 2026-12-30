@@ -1,0 +1,19 @@
+{
+  "name": "The Morning Press",
+  "short_name": "Morning Press",
+  "description": "Your daily curated personal newspaper for phone and Kindle.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f4ec",
+  "theme_color": "#1c1917",
+  "categories": ["news", "books", "magazines"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
