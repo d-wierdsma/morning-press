@@ -94,8 +94,15 @@ function isNearDuplicateTitle(a, b) {
   return overlap / Math.min(ta.size, tb.size) >= 0.72;
 }
 
+const DEAL_SPAM_RE =
+  /\b(today'?s top deals|daily deals|best deals|save \$?\d+|\d+%\s*off|black friday|prime day|cyber monday|buying guide|where to buy|gift guide|promo code|coupon code|discount code|lowest price ever)\b/i;
+
 const CLICKBAIT_RE =
   /\b(you won'?t believe|shocking|bizarre|here'?s why|what to know|what you need to know|reasons why|you could one day|mind-blowing|breaks the internet|goes viral|jaw-dropping|will blow your mind|everything we know|ranked from worst|best of 20\d\d|top \d+\s+(things|ways|reasons|tricks|hacks|secrets|stories|moments))\b/i;
+
+function isDealSpam(title = '') {
+  return DEAL_SPAM_RE.test(title);
+}
 
 function getClickbaitPenalty(title = '') {
   return CLICKBAIT_RE.test(title) ? -48 : 0;
@@ -111,14 +118,6 @@ function makeFallbackSummary(text, title) {
     return `${sentences[0]} ${sentences[1]}`.slice(0, 320);
   }
   return clean.length > 280 ? `${clean.slice(0, 277).trim()}…` : clean;
-}
-
-function makeFallbackTakeaway(summary, source) {
-  const firstSentence = String(summary || '').split(/(?<=[.!?])\s+/)[0] || '';
-  if (firstSentence.length > 30 && firstSentence.length <= 165) {
-    return firstSentence;
-  }
-  return `Reported by ${source}. Open Reader View for the complete story.`;
 }
 
 async function fetchFeedItems(feed) {
@@ -332,6 +331,7 @@ export async function generateDailyEdition(config, onProgress = () => {}) {
       if (hiddenStoryIds.has(item.id)) continue;
 
       const haystack = `${item.title} ${item.snippet}`.toLowerCase();
+      if (isDealSpam(item.title)) continue;
       if (mutedKeywords.some((kw) => haystack.includes(kw))) continue;
       if (deduped.some((existing) => isNearDuplicateTitle(existing.title, item.title))) continue;
 
@@ -424,7 +424,7 @@ export async function generateDailyEdition(config, onProgress = () => {}) {
           publishedAt: base.publishedAt,
           imageUrl: base.imageUrl,
           summary: aiStory.summary || makeFallbackSummary(base.snippet, base.title),
-          keyTakeaway: aiStory.keyTakeaway || makeFallbackTakeaway(aiStory.summary || base.snippet, base.source),
+          keyTakeaway: aiStory.keyTakeaway || null,
           snippet: base.snippet,
           rawContent: base.rawContent,
           readingMinutes: base.readingMinutes,
@@ -452,7 +452,7 @@ export async function generateDailyEdition(config, onProgress = () => {}) {
           publishedAt: base.publishedAt,
           imageUrl: base.imageUrl,
           summary,
-          keyTakeaway: makeFallbackTakeaway(summary, base.source),
+          keyTakeaway: null,
           snippet: base.snippet,
           rawContent: base.rawContent,
           readingMinutes: base.readingMinutes,
