@@ -10,7 +10,7 @@ import {
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { toast } from '@ui-sdk/react/toast';
-import { Check, Loader2, Plus, RotateCcw, Rss, Sparkles, Tablet, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Loader2, Plus, RotateCcw, Rss, Sparkles, Tablet, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 
 const GEMINI_MODELS = [
@@ -49,6 +49,16 @@ export function SettingsDialog({ open, initialTab = 'paper', config, onClose, on
       ...prev,
       sections: prev.sections.map((s) => (s.id === sectionId ? { ...s, enabled } : s)),
     }));
+  }
+
+  function moveSection(index, direction) {
+    setDraft((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.sections.length) return prev;
+      const next = [...prev.sections];
+      [next[index], next[target]] = [next[target], next[index]];
+      return { ...prev, sections: next };
+    });
   }
 
   function toggleFeed(sectionId, feedId, enabled) {
@@ -406,23 +416,45 @@ export function SettingsDialog({ open, initialTab = 'paper', config, onClose, on
                 </button>
               </div>
 
-              {draft.sections.map((section) => {
+              {draft.sections.map((section, idx) => {
                 const pending = newFeedBySection[section.id] || { name: '', url: '' };
                 return (
                   <div key={section.id} className="p-4 rounded-xl border paper-border paper-subtle space-y-3">
                     <div className="flex items-center justify-between gap-3">
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="font-editorial text-base font-bold">{section.name}</h3>
                         <p className="text-xs paper-muted">{section.description}</p>
                       </div>
-                      <Switch
-                        checked={section.enabled !== false}
-                        onCheckedChange={(checked) => toggleSection(section.id, checked)}
-                        aria-label={`Enable ${section.name} section`}
-                        className="mp-switch"
-                      >
-                        <SwitchThumb className="mp-switch-thumb" />
-                      </Switch>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveSection(idx, -1)}
+                          aria-label={`Move ${section.name} up`}
+                          title="Move section up"
+                          className="p-1 rounded border paper-border paper-surface paper-muted hover:opacity-80 cursor-pointer disabled:opacity-30"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === draft.sections.length - 1}
+                          onClick={() => moveSection(idx, 1)}
+                          aria-label={`Move ${section.name} down`}
+                          title="Move section down"
+                          className="p-1 rounded border paper-border paper-surface paper-muted hover:opacity-80 cursor-pointer disabled:opacity-30"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <Switch
+                          checked={section.enabled !== false}
+                          onCheckedChange={(checked) => toggleSection(section.id, checked)}
+                          aria-label={`Enable ${section.name} section`}
+                          className="mp-switch ml-1"
+                        >
+                          <SwitchThumb className="mp-switch-thumb" />
+                        </Switch>
+                      </div>
                     </div>
 
                     <div className="space-y-1.5">
